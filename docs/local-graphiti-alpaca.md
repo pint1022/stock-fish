@@ -1,6 +1,6 @@
 # Local Stock Fish with Graphiti and Alpaca
 
-The local stack is Stock Fish → MiroFish → Graphiti → Neo4j. MiroFish and Graphiti run against an OpenAI-compatible Ollama endpoint. Zep Cloud is not required. The Alpaca IEX quote panel is independent: it reads public market quotes and bars with your Alpaca credentials. It never sends orders or reads your portfolio. It does **not** replace the analysis or simulation inputs; the setup below deliberately uses the mock analysis backend.
+The local stack is Stock Fish → MiroFish → Graphiti → Neo4j. MiroFish and Graphiti run against an OpenAI-compatible Ollama endpoint. Zep Cloud is not required. The Alpaca IEX quote panel is independent: it reads public market quotes and bars with your Alpaca credentials. It never sends orders or reads your portfolio. Set STOCK_BACKEND=alpaca for U.S. analysis and simulation inputs based on IEX trades and daily bars. Missing data stops the analysis; no mock price is substituted. The quote panel separately displays bid and ask. U.S. index presets use dated ETF holdings snapshots, not real-time membership.
 
 ## Install
 

@@ -42,9 +42,13 @@ class SeedDocumentBuilder:
         score = signals.get('score', 0)
         label = signals.get('label', '')
 
-        lines.append(f"{name}({symbol}) 是一家在上海证券交易所上市的白酒龙头企业。当前股价为 {price} 元，"
-                     f"今日涨跌幅为 {change_pct}%。公司总市值约 {market_cap} 亿元，"
-                     f"市盈率 PE 为 {pe}，市净率 PB 为 {pb}。")
+        if quote.get("source") == "Alpaca IEX":
+            lines.append(f"{name} ({symbol}): Alpaca IEX latest trade USD {price}, at {quote['timestamp']}; "
+                         f"older than 15 minutes: {quote['stale']}. "
+                         "This is an observed trade, not a forecast. Daily indicators use completed daily bars. "
+                         "Fundamentals and news are unavailable from this feed; do not invent them or dates.")
+        else:
+            lines.append(f"{name}({symbol}): price {price}, change {change_pct}%, market cap {market_cap}, PE {pe}, PB {pb}.")
         if score:
             lines.append(f"综合评分系统给出 {label} 信号，评分为 {score} 分（范围-5到+5）。")
         lines.append("")

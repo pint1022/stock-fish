@@ -98,6 +98,7 @@ class PredictionNode:
             max_retries=self.max_retries,
         )
 
+        identity = self._identity_context(state)
         # 并行调用 3 个 Agent
         agents = {
             'tech':         (self._tech_prompt, self._build_tech_data(state)),
@@ -108,7 +109,7 @@ class PredictionNode:
         views: Dict[str, AgentView] = {}
         with ThreadPoolExecutor(max_workers=3) as executor:
             futures = {
-                executor.submit(self._call_agent, client, role, prompt, data): role
+                executor.submit(self._call_agent, client, role, (prompt if not identity or role == "tech" else "只总结提供的数据；缺失则写数据不足、信号中性。输出 JSON。"), data, identity): role
                 for role, (prompt, data) in agents.items()
             }
             for future in as_completed(futures):
@@ -296,12 +297,23 @@ class PredictionNode:
 
     # ── Agent 调用 ──
 
-    def _call_agent(self, client, role: str, prompt: str, data: str) -> AgentView:
+    @staticmethod
+    def _identity_context(state: dict) -> str:
+        q = state.get("quote") or {}
+        if q.get("source") != "Alpaca IEX":
+            return ""
+        symbol = state.get("symbol", "")
+        name = state.get("stock_name") or symbol
+        return (f"美股证券：{name} ({symbol})，币种 USD，来源 Alpaca IEX。"
+                "仅使用此证券身份；不得补写公司名称、行业、财务、新闻或日期。"
+                "证据不足时明确说明。旧示例不构成证据。")
+
+    def _call_agent(self, client, role: str, prompt: str, data: str, identity: str = "") -> AgentView:
         full_prompt = f"{prompt}\n\n## 分析数据\n{data}"
         resp = client.chat.completions.create(
             model=self.model,
             messages=[
-                {"role": "system", "content": f"你是A股{role}分析专家。请仅基于提供的数据给出独立判断。输出严格JSON。"},
+                {"role": "system", "content": f"你是{role}分析专家。请仅基于提供的数据给出独立判断。输出严格JSON。{identity}"},
                 {"role": "user", "content": full_prompt},
             ],
             response_format={"type": "json_object"},
@@ -326,7 +338,7 @@ class PredictionNode:
             resp = client.chat.completions.create(
                 model=self.model,
                 messages=[
-                    {"role": "system", "content": "你是A股投资委员会主席。三位分析师（技术面、基本面、舆情）已给出独立判断。请你审阅三方观点，辩论、裁决，输出最终预测JSON。"},
+                    {"role": "system", "content": "你是投资委员会主席。请审阅三方观点，输出最终预测JSON。" + self._identity_context(state)},
                     {"role": "user", "content": prompt},
                 ],
                 response_format={"type": "json_object"},

@@ -43,6 +43,10 @@ class Quote:
     market_cap: Optional[float] = None
     dividend: Optional[float] = None  # 每股分红（税后，元/股）
     timestamp: str = ""
+    source: str = ""
+    currency: str = ""
+    price_kind: str = ""
+    stale: Optional[bool] = None
 
     def to_dict(self) -> dict:
         return asdict(self)
@@ -711,6 +715,12 @@ class AStockProvider:
         if self._backend is not None:
             return self._backend
 
+        if self._requested_backend == 'alpaca':
+            from .alpaca_market import AlpacaMarketBackend
+            self._backend = AlpacaMarketBackend()
+            self._active_backend_name = 'alpaca'
+            return self._backend
+
         if self._requested_backend == 'mock':
             self._backend = MockBackend()
             self._active_backend_name = 'mock'
@@ -832,6 +842,8 @@ class AStockProvider:
 
     def get_all_market_data(self, symbol: str) -> Dict[str, Any]:
         """一站式获取所有市场数据"""
+        if self._requested_backend == 'alpaca':
+            return self.backend.get_all_market_data(symbol)
         logger.info(f"开始获取 [{symbol}] 全量市场数据...")
 
         result = {

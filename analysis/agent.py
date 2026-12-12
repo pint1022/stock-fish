@@ -83,12 +83,13 @@ class StockAnalysisAgent:
             state.financial_summary = market.get('financial_summary')
             state.news = market.get('news', [])
             state.guba_posts = market.get('guba_posts', [])
-            state.macro_context = market.get('macro_context') or self._fetch_macro_context()
-            state.industry_context = market.get('industry_context') or self._fetch_industry_context(symbol)
+            is_us = market.get('data_source') == 'alpaca-iex'
+            state.macro_context = {} if is_us else (market.get('macro_context') or self._fetch_macro_context())
+            state.industry_context = {} if is_us else (market.get('industry_context') or self._fetch_industry_context(symbol))
 
             # Step 1b: Web 搜索（股票相关新闻/研报/舆情）
             try:
-                svc = _get_search_service()
+                svc = None if is_us else _get_search_service()
                 if svc:
                     stock_name = state.stock_name or symbol
                     resp = svc.search_stock_news(
@@ -166,6 +167,8 @@ class StockAnalysisAgent:
                 prediction = self.prediction_node.predict(state_dict)
                 logger.info(f"[{symbol}] Step 4/4: 多Agent辩论预测完成 → {prediction.outlook}")
 
+            if is_us:
+                prediction.price_target_current = state.quote["price"]
             state.llm_analysis = prediction.analysis_text
             state.prediction_summary = {
                 'outlook': prediction.outlook,

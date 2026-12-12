@@ -1,3 +1,4 @@
+from html import escape
 """
 预测报告生成器
 
@@ -55,7 +56,9 @@ class PredictionReportGenerator:
                 'outlook': ps.get('outlook', '中性'),
                 'confidence': ps.get('confidence', '低'),
                 'confidence_score': confidence_score,
-                'current_price': quote.get('price', 0),
+                'current_price': quote.get('price'),
+                'price_source': quote.get('source'), 'price_timestamp': quote.get('timestamp'),
+                'price_stale': quote.get('stale'), 'currency': quote.get('currency'),
                 'price_target_low': ps.get('price_target_low'),
                 'price_target_high': ps.get('price_target_high'),
                 'signal_score': signals.get('score', 0),
@@ -134,6 +137,16 @@ class PredictionReportGenerator:
         mtech = md.get('technical', {}) if isinstance(md, dict) else {}
         sn = report.get('sentiment', {})
         ri = report.get('risk_analysis', {})
+
+        low, high = s.get('price_target_low'), s.get('price_target_high')
+        valid = all(isinstance(x,(int,float)) and 0 < x < float('inf') for x in (low,high))
+        targets = f"{low:g} ~ {high:g}" if valid and low <= high else "不可用"
+        quote_title = "最近成交价" if s.get("price_source") == "Alpaca IEX" else "报告使用的价格"
+        quote_metadata = " · ".join(str(x) for x in (s.get("currency"),s.get("price_source"),s.get("price_timestamp")) if x)
+        if s.get("price_stale"):
+            quote_metadata += " · 非实时（成交已超过15分钟）"
+        quote_metadata = escape(quote_metadata)
+        val = lambda key: mq[key] if mq.get(key) is not None else "不可用"
 
         signal_color = {'bullish': '#ff4757', 'bearish': '#00d4aa', 'neutral': '#ffa502'}
         color = signal_color.get(s.get('overall_signal', 'neutral'), '#888')
@@ -218,16 +231,15 @@ class PredictionReportGenerator:
     <div class="section-title">价格预测</div>
     <div style="text-align:center;padding:16px;">
       <span style="color:#6b8db5;">目标区间</span><br/>
-      <span class="price-target">{s.get('price_target_low', '-')}</span>
-      <span style="font-size:20px;color:#6b8db5;"> ~ </span>
-      <span class="price-target">{s.get('price_target_high', '-')}</span>
-      <br/><span style="color:#6b8db5;font-size:14px;">当前: {s.get('current_price', '-')}</span>
+      <span class="price-target">{targets}</span>
+      <br/><span style="color:#6b8db5;font-size:14px;">{quote_title}: {s.get('current_price') if s.get('current_price') is not None else '不可用'}</span>
+      <br/><span style="color:#6b8db5;font-size:12px;">{quote_metadata}</span>
     </div>
   </div>
 
   <div class="grid">
-    <div class="card"><div class="label">PE / PB</div><div class="value">{mq.get('pe', '-')} / {mq.get('pb', '-')}</div></div>
-    <div class="card"><div class="label">市值</div><div class="value">{mq.get('market_cap', '-')}亿</div></div>
+    <div class="card"><div class="label">PE / PB</div><div class="value">{val('pe')} / {val('pb')}</div></div>
+    <div class="card"><div class="label">市值</div><div class="value">{str(val('market_cap'))+'亿' if mq.get('market_cap') is not None else '不可用'}</div></div>
     <div class="card"><div class="label">RSI / MACD</div><div class="value">{mtech.get('rsi_14', '-')} / {mtech.get('macd', '-')}</div></div>
     <div class="card"><div class="label">舆情</div><div class="value">新闻{sn.get('news_score', '-')} 股吧{sn.get('guba_score', '-')}</div></div>
   </div>
