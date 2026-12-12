@@ -38,7 +38,13 @@ _spec.loader.exec_module(_infer_runner_mod)
 run_qlib_inference = _infer_runner_mod.run_inference
 
 app = Flask(__name__, static_folder='static', static_url_path='')
-CORS(app)
+if os.getenv("STOCKFISH_DISABLE_CORS") != "1":
+    CORS(app)
+
+from market_data.alpaca_quote import alpaca_quote
+
+app.add_url_rule("/api/alpaca/<symbol>", view_func=alpaca_quote)
+app.add_url_rule("/api/sequoia/alpaca/<symbol>", endpoint="legacy_alpaca_quote", view_func=alpaca_quote)
 
 # ===== 全局状态 =====
 agent = StockAnalysisAgent()

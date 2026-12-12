@@ -1,0 +1,21 @@
+--- a/server/graph_service/zep_graphiti.py
++++ b/server/graph_service/zep_graphiti.py
+@@ -1,3 +1,4 @@
+ import logging
++import os
+ from contextlib import asynccontextmanager
+ from typing import Annotated
+@@ -114,4 +115,13 @@
+     if settings.model_name is not None:
+         client.llm_client.model = settings.model_name
+
++    if os.getenv("GRAPHITI_USE_GENERIC_OPENAI") == "1" and settings.openai_base_url:
++        from graphiti_core.llm_client.config import LLMConfig
++        from graphiti_core.llm_client.openai_generic_client import OpenAIGenericClient
++        client.llm_client = OpenAIGenericClient(config=LLMConfig(
++            api_key=settings.openai_api_key, base_url=settings.openai_base_url,
++            model=settings.model_name, small_model=settings.model_name))
++        client.clients.llm_client = client.llm_client
++    if settings.embedding_model_name:
++        client.embedder.config.embedding_model = settings.embedding_model_name
+     return client

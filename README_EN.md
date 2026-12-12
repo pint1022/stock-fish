@@ -459,3 +459,7 @@ StockFish/
 - [BettaFish](https://github.com/666ghj/BettaFish) — Multi-agent sentiment analysis
 - [MiroFish](https://github.com/666ghj/MiroFish) — OASIS swarm intelligence simulation engine
 - [qlib-zh](https://github.com/freenowill/qlib-zh) — A-share factor stock selection model
+
+## Local Graphiti and Alpaca IEX
+
+See the [local installation guide](docs/local-graphiti-alpaca.md).

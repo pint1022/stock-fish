@@ -356,7 +356,7 @@
     <span style="font-size:11px;color:#6b8db5;margin-left:4px;">约5分钟</span>
     <label id="simLabel" style="display:flex;flex-direction:column;gap:2px;cursor:pointer;user-select:none;">
       <span style="display:flex;align-items:center;gap:6px;">
-        <input type="checkbox" id="simCheck" style="width:16px;height:16px;cursor:pointer;" />
+        <input type="checkbox" id="simCheck" style="width:16px;height:16px;cursor:pointer;" title="Experimental local MiroFish simulation" />
         <span style="font-size:13px;color:#8ab4f8;">启用智能推演</span>
       </span>
       <span style="font-size:11px;color:#6b8db5;padding-left:22px;">勾选即启用群体智能推演，约15分钟</span>
@@ -595,11 +595,12 @@ async function analyze() {
         body: JSON.stringify(body),
       });
       const pred = await resp.json();
+      if (!resp.ok || !pred.task_id) throw Error(pred.error || "Simulation could not start");
       const taskId = pred.task_id;
 
       // 先显示后端状态
       const cfg = await fetch(`${API}/api/config`).then(r => r.json());
-      document.getElementById('backendStatus').textContent = `后端: ${cfg.backend} | LLM: ${cfg.llm_model || '-'}`;
+      document.getElementById('backendStatus').textContent = `后端: ${cfg.backend} | LLM: ${cfg.llm_configured ? cfg.llm_model : 'Not connected'}`;
 
       // 轮询任务状态
       pollSimulation(taskId);
@@ -904,7 +905,7 @@ async function batchAnalyze() {
 
     // Update backend status
     fetch(`${API}/api/config`).then(r => r.json()).then(cfg => {
-      document.getElementById('backendStatus').textContent = `后端: ${cfg.backend} | LLM: ${cfg.llm_model || '-'}`;
+      document.getElementById('backendStatus').textContent = `后端: ${cfg.backend} | LLM: ${cfg.llm_configured ? cfg.llm_model : 'Not connected'}`;
     }).catch(() => {});
 
   } catch (e) {
@@ -1651,15 +1652,41 @@ function renderAnalysis(data) {
   document.getElementById('result').innerHTML = html;
 
   fetch(`${API}/api/config`).then(r => r.json()).then(cfg => {
-    document.getElementById('backendStatus').textContent = `后端: ${cfg.backend} | LLM: ${cfg.llm_model || '-'}`;
+    document.getElementById('backendStatus').textContent = `后端: ${cfg.backend} | LLM: ${cfg.llm_configured ? cfg.llm_model : 'Not connected'}`;
   }).catch(() => {});
 }
 
 window.addEventListener('DOMContentLoaded', () => {
   fetch(`${API}/api/config`).then(r => r.json()).then(cfg => {
-    document.getElementById('backendStatus').textContent = `后端: ${cfg.backend} | LLM: ${cfg.llm_model || '-'}`;
+    document.getElementById('backendStatus').textContent = `后端: ${cfg.backend} | LLM: ${cfg.llm_configured ? cfg.llm_model : 'Not connected'}`;
   }).catch(() => {});
 });
 </script>
+
+<section id="alpacaPanel" style="margin:16px auto;padding:14px;max-width:1050px;border:1px solid #405575;border-radius:8px">
+  <strong>Alpaca IEX | U.S. market data</strong>
+  <p style="margin:6px 0">Latest quote and daily bars. Outside market hours, the last quote may be old. This panel does not feed the analysis or simulations.</p>
+  <input id="alpacaSymbol" value="NVDA" maxlength="12" aria-label="U.S. stock symbol">
+  <button type="button" id="alpacaRead">Get Alpaca data</button>
+  <pre id="alpacaData" style="white-space:pre-wrap" aria-live="polite"></pre>
+</section>
+<script>
+document.getElementById("alpacaRead").onclick = async () => {
+ const symbol=document.getElementById("alpacaSymbol").value.trim().toUpperCase();
+ const out=document.getElementById("alpacaData");
+ const button=document.getElementById("alpacaRead");
+ if (!/^[A-Z][A-Z0-9.\-]{0,11}$/.test(symbol)){out.textContent="Enter a U.S. ticker, e.g. NVDA.";return;}
+ button.disabled=true; out.textContent="Loading Alpaca IEX...";
+ try {
+  const r=await fetch("/api/alpaca/"+encodeURIComponent(symbol),{cache:"no-store"});
+  const d=await r.json();
+  if(!r.ok) throw Error(d.error||"Alpaca unavailable");
+  const q=d.quote;
+  const quote=q?"Bid $"+q.bp+" | Ask $"+q.ap+" | "+q.t:"Quote unavailable";
+  out.textContent=d.symbol+" | "+d.source+"\n"+quote+"\nDaily closes (UTC date):\n"+d.bars.slice(-10).map(b=>b.t.slice(0,10)+"  $"+b.c).join("\n");
+ } catch(e){out.textContent=e.message;} finally {button.disabled=false;}
+};
+</script>
+
 </body>
 </html>

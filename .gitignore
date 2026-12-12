@@ -77,3 +77,8 @@ pickle_cache/
 
 # wget
 wget-log*
+
+# Local deployment, simulator state and rollback files
+.venv*/
+*.before-*
+uploads/

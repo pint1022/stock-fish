@@ -1,0 +1,2 @@
+# Keep CAMEL's FastMCP import compatible. pip resolution otherwise allows MCP 2.x.
+mcp==1.24.0

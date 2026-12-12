@@ -457,3 +457,7 @@ StockFish/
 - [BettaFish](https://github.com/666ghj/BettaFish) — 多智能体舆情分析
 - [MiroFish](https://github.com/666ghj/MiroFish) — OASIS 群体智能模拟引擎
 - [qlib-zh](https://github.com/freenowill/qlib-zh) — A 股因子选股模型
+
+## 本地 Graphiti 与 Alpaca IEX
+
+参阅[本地安装指南](docs/local-graphiti-alpaca.md)。
