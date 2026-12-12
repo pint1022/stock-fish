@@ -30,6 +30,13 @@ class LLMParamsTests(unittest.TestCase):
             {"max_completion_tokens": 4096},
         )
 
+    def test_reasoning_models_use_max_completion_tokens(self):
+        from analysis.llm_params import token_limit_kwargs
+
+        for model in ("o1", "o3-mini", "o4-mini"):
+            with self.subTest(model=model):
+                self.assertEqual(token_limit_kwargs(model, 4096), {"max_completion_tokens": 4096})
+
     def test_legacy_models_use_max_tokens(self):
         from analysis.llm_params import token_limit_kwargs
 

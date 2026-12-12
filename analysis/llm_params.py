@@ -29,6 +29,6 @@ def temperature_kwargs(default_temperature: Optional[float]) -> Dict[str, float]
 def token_limit_kwargs(model: str, max_tokens: int) -> Dict[str, int]:
     """Return the token-limit parameter supported by the selected model."""
     normalized = (model or "").lower()
-    if normalized.startswith("gpt-5"):
+    if normalized.startswith(("gpt-5", "o1", "o3", "o4")):
         return {"max_completion_tokens": max_tokens}
     return {"max_tokens": max_tokens}

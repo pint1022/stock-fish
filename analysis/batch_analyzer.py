@@ -25,7 +25,7 @@ from typing import Optional, List, Dict, Callable, Any
 from loguru import logger
 
 from analysis.agent import StockAnalysisAgent
-from analysis.llm_params import temperature_kwargs
+from analysis.llm_params import temperature_kwargs, token_limit_kwargs
 
 
 class BatchAnalyzer:
@@ -408,7 +408,7 @@ class BatchAnalyzer:
                 {"role": "user", "content": user_prompt},
             ],
             response_format={"type": "json_object"},
-            max_tokens=4096,
+            **token_limit_kwargs(model, 4096),
             **temperature_kwargs(temperature),
         )
 
